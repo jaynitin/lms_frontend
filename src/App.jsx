@@ -3,8 +3,8 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
-import InstructorDashboard from './pages/InstructorDashboard';
-import StudentDashboard from './pages/StudentDashboard';
+import InstructorDashboard from './pages/InstructorDashBoard.jsx';
+import StudentDashboard from './pages/StudentDashBoard.jsx`';
 
 export default function App() {
   return (
