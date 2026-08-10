@@ -1,12 +1,12 @@
 // src/context/AuthContext.jsx
-import { createContext, useContext, useState, useEffect } from 'react';
-import axiosClient from '../api/axiosClient';
+import { createContext, useContext, useState, useEffect } from "react";
+import axiosClient from "../api/axiosClient";
 
 const AuthContext = createContext(null);
-const USE_MOCK = import.meta.env.VITE_USE_MOCK_AUTH === 'true';
+const USE_MOCK = import.meta.env.VITE_USE_MOCK_AUTH === "true";
 
 // Fake user for local styling — swap the role to test both dashboards
-const MOCK_USER = { username: 'jay', role: 'INSTRUCTOR' }; // or 'STUDENT'
+const MOCK_USER = { username: "jay", role: "INSTRUCTOR" }; // or 'STUDENT'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(USE_MOCK ? MOCK_USER : null);
@@ -18,7 +18,7 @@ export function AuthProvider({ children }) {
 
   async function checkSession() {
     try {
-      const res = await axiosClient.get('/auth/me');
+      const res = await axiosClient.get("/auth/me");
       setUser(res.data);
     } catch {
       setUser(null);
@@ -27,12 +27,17 @@ export function AuthProvider({ children }) {
     }
   }
 
-  async function login(username, password) {
+  async function login(username, password, role) {
     if (USE_MOCK) {
-      setUser(MOCK_USER);
-      return MOCK_USER;
+      const mockUser = { username, role };
+      setUser(mockUser);
+      return mockUser;
     }
-    const res = await axiosClient.post('/auth/login', { username, password });
+    const res = await axiosClient.post("/auth/login", {
+      username,
+      password,
+      role,
+    });
     setUser(res.data);
     return res.data;
   }
@@ -42,7 +47,7 @@ export function AuthProvider({ children }) {
       setUser(null);
       return;
     }
-    await axiosClient.post('/auth/logout');
+    await axiosClient.post("/auth/logout");
     setUser(null);
   }
 
