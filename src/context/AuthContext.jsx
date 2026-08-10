@@ -1,22 +1,26 @@
+// src/context/AuthContext.jsx
 import { createContext, useContext, useState, useEffect } from 'react';
 import axiosClient from '../api/axiosClient';
 
 const AuthContext = createContext(null);
+const USE_MOCK = import.meta.env.VITE_USE_MOCK_AUTH === 'true';
+
+// Fake user for local styling — swap the role to test both dashboards
+const MOCK_USER = { username: 'jay', role: 'INSTRUCTOR' }; // or 'STUDENT'
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);       // { username, role } or null
-  const [loading, setLoading] = useState(true);  // true while checking session
+  const [user, setUser] = useState(USE_MOCK ? MOCK_USER : null);
+  const [loading, setLoading] = useState(!USE_MOCK);
 
-  // On app load, ask backend if a valid session cookie exists
   useEffect(() => {
-    checkSession();
+    if (!USE_MOCK) checkSession();
   }, []);
 
   async function checkSession() {
     try {
-      const res = await axiosClient.get('/auth/me'); // backend returns current user or 401
+      const res = await axiosClient.get('/auth/me');
       setUser(res.data);
-    } catch (err) {
+    } catch {
       setUser(null);
     } finally {
       setLoading(false);
@@ -24,13 +28,20 @@ export function AuthProvider({ children }) {
   }
 
   async function login(username, password) {
+    if (USE_MOCK) {
+      setUser(MOCK_USER);
+      return MOCK_USER;
+    }
     const res = await axiosClient.post('/auth/login', { username, password });
-    // backend sets the session cookie automatically via Set-Cookie header
-    setUser(res.data); // e.g. { username: 'jay', role: 'INSTRUCTOR' }
+    setUser(res.data);
     return res.data;
   }
 
   async function logout() {
+    if (USE_MOCK) {
+      setUser(null);
+      return;
+    }
     await axiosClient.post('/auth/logout');
     setUser(null);
   }
