@@ -85,7 +85,7 @@ export default function LoginPage() {
 
         <div className="relative">
           <span className="text-sm tracking-wide text-tertiary font-medium">
-            LMS
+            Learning Management System
           </span>
         </div>
 
