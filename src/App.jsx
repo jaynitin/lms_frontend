@@ -4,8 +4,12 @@ import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import RegisterPage from "./pages/RegisterPage";
 import LoginPage from "./pages/LoginPage";
-import InstructorDashboard from "./pages/InstructorDashboard";
-import MyCourses from "./pages/MyCourses";
+import InstructorDashboard from "./pages/Instructor/InstructorDashboard";
+import MyCourses from "./pages/Instructor/MyCourses";
+import CreateEditCourse from "./pages/Instructor/CreateEditCourse";
+import LessonManagement from "./pages/Instructor/LessonManagement";
+import StudentsResults from "./pages/Instructor/StudentsResults";
+
 import StudentDashboard from "./pages/StudentDashboard";
 
 export default function App() {
@@ -25,7 +29,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-          
+
           <Route
             path="/instructor/dashboard"
             element={
@@ -35,6 +39,34 @@ export default function App() {
             }
           />
 
+          <Route
+            path="/instructor/courses/new"
+            element={
+              <ProtectedRoute allowedRoles={["INSTRUCTOR"]}>
+                <CreateEditCourse />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/instructor/lessons"
+            element={
+              <ProtectedRoute allowedRoles={["INSTRUCTOR"]}>
+                <LessonManagement />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/instructor/students"
+            element={
+              <ProtectedRoute allowedRoles={["INSTRUCTOR"]}>
+                <StudentsResults />
+              </ProtectedRoute>
+            }
+          />
+
+          {/*Student Routes*/}
           <Route
             path="/student/dashboard"
             element={
