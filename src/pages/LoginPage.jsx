@@ -1,6 +1,6 @@
 // src/pages/LoginPage.jsx
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 const COPY = {
@@ -17,7 +17,7 @@ const COPY = {
 };
 
 export default function LoginPage() {
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("STUDENT");
   const [error, setError] = useState("");
@@ -26,23 +26,24 @@ export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
 
+  // AFTER
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
     setSubmitting(true);
     try {
-      const user = await login(username, password, role);
+      const user = await login(email, password, role);
       navigate(
         user.role === "INSTRUCTOR"
           ? "/instructor/dashboard"
           : "/student/dashboard",
       );
     } catch (err) {
-      if (err.response?.status === 401)
-        setError("Invalid username or password");
-      else if (err.response?.status === 403)
-        setError(`This account is not registered as ${role.toLowerCase()}`);
-      else setError("Something went wrong. Please try again.");
+      if (err.response?.status === 401) {
+        setError("Invalid email or password");
+      } else {
+        setError("Something went wrong. Please try again.");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -165,22 +166,21 @@ export default function LoginPage() {
             <div>
               <label
                 className="block text-xs font-medium text-secondary mb-1.5"
-                htmlFor="username"
+                htmlFor="email"
               >
-                Username
+                Email
               </label>
               <input
-                id="username"
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 required
-                autoComplete="username"
+                autoComplete="email"
                 className="w-full rounded-lg border border-secondary/20 bg-white px-4 py-2.5 text-primary text-sm placeholder:text-secondary/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary focus:border-tertiary transition"
-                placeholder="jane_doe"
+                placeholder="jane@example.com"
               />
             </div>
-
             <div>
               <label
                 className="block text-xs font-medium text-secondary mb-1.5"
@@ -210,6 +210,15 @@ export default function LoginPage() {
               ? "Signing in…"
               : `Continue as ${role === "INSTRUCTOR" ? "Instructor" : "Student"}`}
           </button>
+          <p className="text-center text-sm text-secondary/70 mt-6">
+            Don't have an account?{" "}
+            <Link
+              to="/register"
+              className="text-tertiary font-medium hover:underline"
+            >
+              Sign up
+            </Link>
+          </p>
         </form>
       </div>
     </div>

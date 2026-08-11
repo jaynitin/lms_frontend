@@ -18,7 +18,7 @@ export function AuthProvider({ children }) {
 
   async function checkSession() {
     try {
-      const res = await axiosClient.get("/auth/me");
+      const res = await axiosClient.get("/users/me");
       setUser(res.data);
     } catch {
       setUser(null);
@@ -27,17 +27,25 @@ export function AuthProvider({ children }) {
     }
   }
 
-  async function login(username, password, role) {
+  // AFTER
+  async function login(email, password, role) {
     if (USE_MOCK) {
-      const mockUser = { username, role };
+      const mockUser = { email, role };
       setUser(mockUser);
       return mockUser;
     }
-    const res = await axiosClient.post("/auth/login", {
-      username,
-      password,
-      role,
-    });
+    const res = await axiosClient.post("/users/login", { email, password });
+    setUser(res.data); // { name, email, role }
+    return res.data;
+  }
+
+  async function register(userData) {
+    if (USE_MOCK) {
+      const mockUser = { ...userData };
+      setUser(mockUser);
+      return mockUser;
+    }
+    const res = await axiosClient.post("/users/reg", userData);
     setUser(res.data);
     return res.data;
   }
@@ -47,12 +55,15 @@ export function AuthProvider({ children }) {
       setUser(null);
       return;
     }
-    await axiosClient.post("/auth/logout");
+    // Backend exposes this as GET, not POST
+    await axiosClient.get("/users/logout");
     setUser(null);
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, register, logout, register }}
+    >
       {children}
     </AuthContext.Provider>
   );

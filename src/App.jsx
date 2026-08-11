@@ -1,10 +1,12 @@
 // src/App.jsx
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
-import ProtectedRoute from './components/ProtectedRoute';
-import LoginPage from './pages/LoginPage';
-import InstructorDashboard from './pages/InstructorDashboard';
-import StudentDashboard from './pages/StudentDashboard';
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+import ProtectedRoute from "./components/ProtectedRoute";
+import RegisterPage from "./pages/RegisterPage";
+import LoginPage from "./pages/LoginPage";
+import InstructorDashboard from "./pages/InstructorDashboard";
+import MyCourses from "./pages/MyCourses";
+import StudentDashboard from "./pages/StudentDashboard";
 
 export default function App() {
   return (
@@ -12,13 +14,22 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Navigate to="/login" replace />} />
-
+          <Route path="/register" element={<RegisterPage />} />
           <Route path="/login" element={<LoginPage />} />
 
           <Route
+            path="/instructor/courses"
+            element={
+              <ProtectedRoute allowedRoles={["INSTRUCTOR"]}>
+                <MyCourses />
+              </ProtectedRoute>
+            }
+          />
+          
+          <Route
             path="/instructor/dashboard"
             element={
-              <ProtectedRoute allowedRoles={['INSTRUCTOR']}>
+              <ProtectedRoute allowedRoles={["INSTRUCTOR"]}>
                 <InstructorDashboard />
               </ProtectedRoute>
             }
@@ -27,7 +38,7 @@ export default function App() {
           <Route
             path="/student/dashboard"
             element={
-              <ProtectedRoute allowedRoles={['STUDENT']}>
+              <ProtectedRoute allowedRoles={["STUDENT"]}>
                 <StudentDashboard />
               </ProtectedRoute>
             }
