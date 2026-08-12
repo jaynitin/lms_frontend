@@ -1,23 +1,31 @@
 // src/pages/Student/BrowseCourses.jsx
-import { useEffect, useState } from 'react';
-import Navbar from '../../components/Navbar';
-import StudentSidebar from '../../components/StudentSidebar';
-import axiosClient from '../../api/axiosClient';
+import { useEffect, useState } from "react";
+import Navbar from "../../components/Navbar";
+import StudentSidebar from "../../components/StudentSidebar";
+import axiosClient from "../../api/axiosClient";
 import {
-  Search, ChevronDown, LayoutGrid, List, RotateCcw, Heart,
-  Star, ChevronLeft, ChevronRight, BookOpen,
-} from 'lucide-react';
+  Search,
+  ChevronDown,
+  LayoutGrid,
+  List,
+  RotateCcw,
+  Heart,
+  Star,
+  ChevronLeft,
+  ChevronRight,
+  BookOpen,
+} from "lucide-react";
 
 const PAGE_SIZE = 8;
 
-const FILTERS = ['All Categories', 'All Levels', 'All Durations', 'All Prices'];
+const FILTERS = ["All Categories", "All Levels", "All Durations", "All Prices"];
 
 export default function BrowseCourses() {
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [search, setSearch] = useState('');
-  const [view, setView] = useState('grid'); // 'grid' | 'list'
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [view, setView] = useState("grid"); // 'grid' | 'list'
   const [page, setPage] = useState(1);
   const [wishlist, setWishlist] = useState(new Set());
 
@@ -27,12 +35,12 @@ export default function BrowseCourses() {
 
   async function fetchCourses() {
     setLoading(true);
-    setError('');
+    setError("");
     try {
-      const res = await axiosClient.get('/courses/all');
+      const res = await axiosClient.get("/courses/student/all");
       setCourses(res.data);
     } catch (err) {
-      setError('Failed to load courses');
+      setError("Failed to load courses");
     } finally {
       setLoading(false);
     }
@@ -47,7 +55,7 @@ export default function BrowseCourses() {
   }
 
   const filtered = courses.filter((c) =>
-    c.title?.toLowerCase().includes(search.toLowerCase())
+    c.title?.toLowerCase().includes(search.toLowerCase()),
   );
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -60,8 +68,9 @@ export default function BrowseCourses() {
         <StudentSidebar active="Browse Courses" />
 
         <main className="flex-1 px-8 py-6 overflow-y-auto">
-
-          <h1 className="font-display text-2xl text-primary mb-1">Browse Courses</h1>
+          <h1 className="font-display text-2xl text-primary mb-1">
+            Browse Courses
+          </h1>
           <p className="text-secondary/60 text-sm mb-6">
             Explore top courses and learn from expert instructors.
           </p>
@@ -69,10 +78,16 @@ export default function BrowseCourses() {
           {/* Search + sort + view toggle */}
           <div className="flex flex-col lg:flex-row gap-3 mb-4">
             <div className="relative flex-1">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary/40" />
+              <Search
+                size={16}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary/40"
+              />
               <input
                 value={search}
-                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="Search for courses, skills or instructors..."
                 className="w-full pl-9 pr-4 py-2.5 rounded-lg border border-secondary/20 bg-white text-sm text-primary placeholder:text-secondary/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-tertiary transition"
               />
@@ -89,14 +104,14 @@ export default function BrowseCourses() {
               <span className="text-sm text-secondary/60">View:</span>
               <div className="flex border border-secondary/20 rounded-lg overflow-hidden">
                 <button
-                  onClick={() => setView('grid')}
-                  className={`p-2.5 ${view === 'grid' ? 'bg-tertiary/15 text-tertiary' : 'bg-white text-secondary/50'}`}
+                  onClick={() => setView("grid")}
+                  className={`p-2.5 ${view === "grid" ? "bg-tertiary/15 text-tertiary" : "bg-white text-secondary/50"}`}
                 >
                   <LayoutGrid size={16} />
                 </button>
                 <button
-                  onClick={() => setView('list')}
-                  className={`p-2.5 border-l border-secondary/20 ${view === 'list' ? 'bg-tertiary/15 text-tertiary' : 'bg-white text-secondary/50'}`}
+                  onClick={() => setView("list")}
+                  className={`p-2.5 border-l border-secondary/20 ${view === "list" ? "bg-tertiary/15 text-tertiary" : "bg-white text-secondary/50"}`}
                 >
                   <List size={16} />
                 </button>
@@ -115,7 +130,7 @@ export default function BrowseCourses() {
               </button>
             ))}
             <button
-              onClick={() => setSearch('')}
+              onClick={() => setSearch("")}
               className="ml-auto flex items-center gap-1.5 text-sm text-tertiary font-medium hover:underline"
             >
               <RotateCcw size={13} /> Clear Filters
@@ -128,13 +143,17 @@ export default function BrowseCourses() {
             </div>
           )}
 
-          {loading && <p className="text-sm text-secondary/50">Loading courses...</p>}
+          {loading && (
+            <p className="text-sm text-secondary/50">Loading courses...</p>
+          )}
           {!loading && pageItems.length === 0 && (
-            <p className="text-sm text-secondary/50">No courses match your search.</p>
+            <p className="text-sm text-secondary/50">
+              No courses match your search.
+            </p>
           )}
 
           {/* Grid view */}
-          {!loading && view === 'grid' && (
+          {!loading && view === "grid" && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-6">
               {pageItems.map((course) => (
                 <CourseCard
@@ -148,7 +167,7 @@ export default function BrowseCourses() {
           )}
 
           {/* List view */}
-          {!loading && view === 'list' && (
+          {!loading && view === "list" && (
             <div className="space-y-3 mb-6">
               {pageItems.map((course) => (
                 <CourseRow
@@ -176,7 +195,9 @@ export default function BrowseCourses() {
                   key={n}
                   onClick={() => setPage(n)}
                   className={`w-9 h-9 flex items-center justify-center rounded-lg text-sm font-medium transition ${
-                    page === n ? 'bg-tertiary text-white' : 'border border-secondary/20 text-secondary/60'
+                    page === n
+                      ? "bg-tertiary text-white"
+                      : "border border-secondary/20 text-secondary/60"
                   }`}
                 >
                   {n}
@@ -208,18 +229,26 @@ function CourseCard({ course, wishlisted, onToggleWishlist }) {
         >
           <Heart
             size={15}
-            className={wishlisted ? 'text-quaternary fill-quaternary' : 'text-secondary/50'}
+            className={
+              wishlisted
+                ? "text-quaternary fill-quaternary"
+                : "text-secondary/50"
+            }
           />
         </button>
       </div>
       <div className="p-4">
         <span className="inline-block text-xs bg-tertiary/15 text-tertiary px-2.5 py-1 rounded-full font-medium mb-2">
-          {course.category ?? 'General'}
+          {course.category ?? "General"}
         </span>
-        <p className="text-sm font-semibold text-primary leading-tight mb-2">{course.title}</p>
+        <p className="text-sm font-semibold text-primary leading-tight mb-2">
+          {course.title}
+        </p>
         <div className="flex items-center gap-2 mb-2">
           <div className="w-5 h-5 rounded-full bg-secondary/15 shrink-0" />
-          <span className="text-xs text-secondary/60">{course.instructorName ?? 'Instructor'}</span>
+          <span className="text-xs text-secondary/60">
+            {course.instructorName ?? "Instructor"}
+          </span>
         </div>
         <div className="flex items-center justify-between text-xs">
           <span className="flex items-center gap-1 text-primary font-medium">
@@ -232,11 +261,13 @@ function CourseCard({ course, wishlisted, onToggleWishlist }) {
               <span className="text-secondary/40">No ratings yet</span>
             )}
             {course.enrolledCount != null && (
-              <span className="text-secondary/50 font-normal">• {course.enrolledCount} students</span>
+              <span className="text-secondary/50 font-normal">
+                • {course.enrolledCount} students
+              </span>
             )}
           </span>
           <span className="font-semibold text-tertiary">
-            {course.price != null ? `₹${course.price}` : '—'}
+            {course.price != null ? `₹${course.price}` : "—"}
           </span>
         </div>
       </div>
@@ -252,24 +283,38 @@ function CourseRow({ course, wishlisted, onToggleWishlist }) {
       </div>
       <div className="flex-1 min-w-0">
         <span className="inline-block text-xs bg-tertiary/15 text-tertiary px-2.5 py-0.5 rounded-full font-medium mb-1.5">
-          {course.category ?? 'General'}
+          {course.category ?? "General"}
         </span>
-        <p className="text-sm font-semibold text-primary truncate">{course.title}</p>
-        <p className="text-xs text-secondary/60 mt-1">{course.instructorName ?? 'Instructor'}</p>
+        <p className="text-sm font-semibold text-primary truncate">
+          {course.title}
+        </p>
+        <p className="text-xs text-secondary/60 mt-1">
+          {course.instructorName ?? "Instructor"}
+        </p>
       </div>
       <div className="flex items-center gap-6 shrink-0">
         <span className="flex items-center gap-1 text-sm font-medium text-primary">
           {course.rating ? (
-            <><Star size={13} className="text-quaternary fill-quaternary" /> {course.rating}</>
+            <>
+              <Star size={13} className="text-quaternary fill-quaternary" />{" "}
+              {course.rating}
+            </>
           ) : (
             <span className="text-secondary/40 text-xs">No ratings</span>
           )}
         </span>
         <span className="font-semibold text-tertiary text-sm">
-          {course.price != null ? `₹${course.price}` : '—'}
+          {course.price != null ? `₹${course.price}` : "—"}
         </span>
         <button onClick={onToggleWishlist}>
-          <Heart size={17} className={wishlisted ? 'text-quaternary fill-quaternary' : 'text-secondary/40'} />
+          <Heart
+            size={17}
+            className={
+              wishlisted
+                ? "text-quaternary fill-quaternary"
+                : "text-secondary/40"
+            }
+          />
         </button>
       </div>
     </div>

@@ -8,8 +8,8 @@ const NAV_LINKS = [
   { label: "Courses", path: "/instructor/courses" },
   // { label: "For Instructors", path: "/instructor/dashboard" },
   // { label: "For Student", path: "/student/dashboard" },
-  { label: "About Us", path: null }, // no page yet
-  { label: "Contact", path: null }, // no page yet
+  { label: "About Us", path: "/about" }, // no page yet
+  { label: "Contact", path: "/contact" }, // no page yet
 ];
 
 export default function Navbar({ active = "For Instructors" }) {

@@ -1,4 +1,3 @@
-// src/pages/MyCourses.jsx
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -39,13 +38,8 @@ export default function MyCourses() {
     setLoading(true);
     setError("");
     try {
-      const res = await axiosClient.get("/courses/all");
-      // NOTE: /courses/all returns every course on the platform — filtering
-      // to this instructor's own courses client-side. Adjust the field name
-      // below (instructorEmail) once you confirm the real key from your
-      // course entity — check a sample response in the Network tab.
-      const mine = res.data.filter((c) => c.instructorEmail === user?.email);
-      setCourses(mine);
+      const res = await axiosClient.get("/courses/my-courses");
+      setCourses(res.data);
     } catch (err) {
       setError("Failed to load courses");
     } finally {

@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import axiosClient from "../../api/axiosClient";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../../components/Navbar";
 import Sidebar from "../../components/Sidebar";
@@ -132,10 +134,27 @@ const PAGE_SIZE = 8;
 export default function LessonManagement() {
   const navigate = useNavigate();
 
+  const { courseId } = useParams(); // requires route to become /instructor/lessons/:courseId
   const [activeTab, setActiveTab] = useState("Lessons");
-  const [lessons] = useState(LESSONS);
-  const [sections, setSections] = useState(SECTIONS);
+  const [lessons, setLessons] = useState([]);
+  const [sections, setSections] = useState(SECTIONS); // sections still mock — no section endpoint exists
+  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    if (courseId) fetchLessons();
+  }, [courseId]);
+
+  async function fetchLessons() {
+    try {
+      const res = await axiosClient.get(`/lessons/course/${courseId}`);
+      setLessons(res.data);
+    } catch (err) {
+      // TODO: surface error state
+    } finally {
+      setLoading(false);
+    }
+  }
 
   function toggleSection(id) {
     setSections((prev) =>

@@ -1,5 +1,6 @@
-// src/pages/Instructor/StudentsResults.jsx
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import axiosClient from "../../api/axiosClient";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../../components/Navbar";
 import Sidebar from "../../components/Sidebar";
@@ -32,105 +33,6 @@ const COURSE = {
   studentCount: 856,
 };
 
-const STUDENTS = [
-  {
-    id: 1,
-    name: "Aarav Sharma",
-    email: "aarav@example.com",
-    initials: "AS",
-    color: "bg-tertiary/20 text-tertiary",
-    enrolled: "May 18, 2025",
-    progress: 85,
-    score: 92,
-    status: "Completed",
-    lastActive: "May 18, 2025",
-  },
-  {
-    id: 2,
-    name: "Priya Reddy",
-    email: "priya@example.com",
-    initials: "PR",
-    color: "bg-quaternary/20 text-quaternary",
-    enrolled: "May 17, 2025",
-    progress: 72,
-    score: 78,
-    status: "In Progress",
-    lastActive: "May 18, 2025",
-  },
-  {
-    id: 3,
-    name: "Rohan Kapoor",
-    email: "rohan@example.com",
-    initials: "RK",
-    color: "bg-secondary/20 text-secondary",
-    enrolled: "May 16, 2025",
-    progress: 45,
-    score: 56,
-    status: "In Progress",
-    lastActive: "May 17, 2025",
-  },
-  {
-    id: 4,
-    name: "Neha Gupta",
-    email: "neha@example.com",
-    initials: "NG",
-    color: "bg-tertiary/20 text-tertiary",
-    enrolled: "May 15, 2025",
-    progress: 100,
-    score: 98,
-    status: "Completed",
-    lastActive: "May 18, 2025",
-  },
-  {
-    id: 5,
-    name: "Mohit Tiwari",
-    email: "mohit@example.com",
-    initials: "MT",
-    color: "bg-quaternary/20 text-quaternary",
-    enrolled: "May 14, 2025",
-    progress: 60,
-    score: 65,
-    status: "In Progress",
-    lastActive: "May 16, 2025",
-  },
-  {
-    id: 6,
-    name: "Sneha Kulkarni",
-    email: "sneha@example.com",
-    initials: "SK",
-    color: "bg-secondary/20 text-secondary",
-    enrolled: "May 13, 2025",
-    progress: 30,
-    score: 42,
-    status: "Not Started",
-    lastActive: "May 13, 2025",
-  },
-  {
-    id: 7,
-    name: "Vikram Bansal",
-    email: "vikram@example.com",
-    initials: "VB",
-    color: "bg-tertiary/20 text-tertiary",
-    enrolled: "May 12, 2025",
-    progress: 15,
-    score: 25,
-    status: "Not Started",
-    lastActive: "May 12, 2025",
-  },
-  {
-    id: 8,
-    name: "Ananya Yadav",
-    email: "ananya@example.com",
-    initials: "AY",
-    color: "bg-quaternary/20 text-quaternary",
-    enrolled: "May 11, 2025",
-    progress: 90,
-    score: 94,
-    status: "Completed",
-    lastActive: "May 18, 2025",
-  },
-];
-
 const TOP_PERFORMERS = [
   { rank: 1, name: "Neha Gupta", email: "neha@example.com", score: 98 },
   { rank: 2, name: "Ananya Yadav", email: "ananya@example.com", score: 94 },
@@ -158,16 +60,36 @@ const SCORE_COLOR = (score) =>
 
 const TABS = ["Students", "Results & Analytics"];
 const PAGE_SIZE = 8;
-const TOTAL_STUDENTS = 856; // full roster count, independent of mock page data
+const TOTAL_students = 856; // full roster count, independent of mock page data
 
 export default function StudentsResults() {
   const navigate = useNavigate();
 
+  const { courseId } = useParams();
+  const [students, setStudents] = useState([]);
   const [activeTab, setActiveTab] = useState("Students");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
 
-  const filtered = STUDENTS.filter(
+  useEffect(() => {
+    if (courseId) fetchProgress();
+  }, [courseId]);
+
+  async function fetchProgress() {
+    try {
+      const res = await axiosClient.get(
+        `/progress/course/${courseId}/students`,
+      );
+      setStudents(res.data);
+    } catch (err) {
+      // TODO: surface error state
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const filtered = students.filter(
     (s) =>
       s.name.toLowerCase().includes(search.toLowerCase()) ||
       s.email.toLowerCase().includes(search.toLowerCase()),
@@ -356,7 +278,7 @@ export default function StudentsResults() {
                   {/* Pagination */}
                   <div className="flex items-center justify-between mt-4">
                     <p className="text-xs text-secondary/60">
-                      Showing 1 to {pageItems.length} of {TOTAL_STUDENTS}{" "}
+                      Showing 1 to {pageItems.length} of {TOTAL_students}{" "}
                       students
                     </p>
                     <div className="flex items-center gap-1">

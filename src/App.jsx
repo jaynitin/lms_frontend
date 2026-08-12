@@ -9,6 +9,7 @@ import MyCourses from "./pages/Instructor/MyCourses";
 import CreateEditCourse from "./pages/Instructor/CreateEditCourse";
 import LessonManagement from "./pages/Instructor/LessonManagement";
 import StudentsResults from "./pages/Instructor/StudentsResults";
+import InstructorCourseView from "./pages/instructor/InstructorCourseView";
 
 import StudentDashboard from "./pages/Student/StudentDashBoard";
 import BrowseCourses from "./pages/Student/BrowseCourses";
@@ -16,6 +17,9 @@ import MyLearning from "./pages/Student/MyLearning";
 import StudentMyCourses from "./pages/Student/StudentMyCourses";
 import Certifications from "./pages/Student/Certifications";
 import CertificateDetail from "./pages/Student/CertificateDetail";
+
+import About from "./pages/AboutPage";
+import Contact from "./pages/ContactPage";
 
 export default function App() {
   return (
@@ -54,6 +58,15 @@ export default function App() {
           />
 
           <Route
+            path="/instructor/courses/:id/edit"
+            element={
+              <ProtectedRoute allowedRoles={["INSTRUCTOR"]}>
+                <CreateEditCourse />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
             path="/instructor/lessons"
             element={
               <ProtectedRoute allowedRoles={["INSTRUCTOR"]}>
@@ -69,6 +82,11 @@ export default function App() {
                 <StudentsResults />
               </ProtectedRoute>
             }
+          />
+
+          <Route
+            path="/instructor/courses/:courseId"
+            element={<InstructorCourseView />}
           />
 
           {/*Student Routes*/}
@@ -116,7 +134,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-          
+
           <Route
             path="/student/certifications/:id"
             element={
@@ -125,6 +143,9 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
 
           {/* catch-all for any unmatched path */}
           <Route path="*" element={<Navigate to="/login" replace />} />

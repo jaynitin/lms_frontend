@@ -60,7 +60,7 @@ export default function InstructorDashboard() {
     setLoading(true);
     setError("");
     try {
-      const res = await axiosClient.get("/courses/all");
+      const res = await axiosClient.get("/courses/my-courses");
       setCourses(res.data);
     } catch (err) {
       setError("Failed to load courses");
@@ -292,7 +292,7 @@ export default function InstructorDashboard() {
             </div>
           </div>
         </main>
-      </div> 
+      </div>
     </div>
   );
 }
