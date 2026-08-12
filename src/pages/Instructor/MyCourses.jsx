@@ -229,6 +229,14 @@ export default function MyCourses() {
                     >
                       Edit
                     </button>
+                    <button
+                      onClick={() =>
+                        navigate(`/instructor/courses/${course.id}/lessons`)
+                      }
+                      className="text-xs border border-secondary/20 rounded-lg px-3 py-1.5 text-primary hover:bg-secondary/5 transition"
+                    >
+                      Lessons
+                    </button>
                     <button className="text-secondary/50 hover:text-primary">
                       <MoreHorizontal size={16} />
                     </button>

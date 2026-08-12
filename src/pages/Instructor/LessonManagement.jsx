@@ -4,6 +4,7 @@ import axiosClient from "../../api/axiosClient";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../../components/Navbar";
 import Sidebar from "../../components/Sidebar";
+import LessonModal from "../../components/LessonModal"
 import {
   ArrowLeft,
   ExternalLink,
@@ -26,71 +27,6 @@ import {
 // Once available (likely GET /api/courses/:id/lessons and a sections
 // equivalent), replace these with a useEffect + axiosClient fetch,
 // same pattern as MyCourses.jsx.
-const COURSE = {
-  title: "React.js for Beginners",
-  category: "Web Development",
-  lessonCount: 12,
-  studentCount: 856,
-};
-
-const LESSONS = [
-  {
-    id: 1,
-    title: "1. Introduction to React",
-    type: "Video",
-    duration: "08:12",
-    status: "Published",
-  },
-  {
-    id: 2,
-    title: "2. Setting Up Environment",
-    type: "Video",
-    duration: "10:45",
-    status: "Published",
-  },
-  {
-    id: 3,
-    title: "3. Your First React Component",
-    type: "Video",
-    duration: "12:30",
-    status: "Published",
-  },
-  {
-    id: 4,
-    title: "4. JSX Basics",
-    type: "Video",
-    duration: "09:18",
-    status: "Published",
-  },
-  {
-    id: 5,
-    title: "5. Working with Props",
-    type: "Video",
-    duration: "11:20",
-    status: "Published",
-  },
-  {
-    id: 6,
-    title: "6. State in React",
-    type: "Video",
-    duration: "13:05",
-    status: "Published",
-  },
-  {
-    id: 7,
-    title: "7. Event Handling",
-    type: "Video",
-    duration: "10:14",
-    status: "Draft",
-  },
-  {
-    id: 8,
-    title: "8. Conditional Rendering",
-    type: "Video",
-    duration: "09:50",
-    status: "Draft",
-  },
-];
 
 const SECTIONS = [
   {
@@ -132,27 +68,130 @@ const TABS = ["Lessons", "Sections", "Resources"];
 const PAGE_SIZE = 8;
 
 export default function LessonManagement() {
+  console.log("LESSON MANAGEMENT RENDERED");
   const navigate = useNavigate();
 
   const { courseId } = useParams(); // requires route to become /instructor/lessons/:courseId
   const [activeTab, setActiveTab] = useState("Lessons");
+  const [course, setCourse] = useState(null);
   const [lessons, setLessons] = useState([]);
-  const [sections, setSections] = useState(SECTIONS); // sections still mock — no section endpoint exists
+  const [sections, setSections] = useState(SECTIONS);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
+  const [error, setError] = useState("");
+
+  const [lessonModalOpen, setLessonModalOpen] = useState(false);
+  const [editingLesson, setEditingLesson] = useState(null);
 
   useEffect(() => {
-    if (courseId) fetchLessons();
+    console.log("USE EFFECT RAN");
+    console.log("courseId:", courseId);
+
+    if (courseId) {
+      fetchCourseAndLessons();
+    }
   }, [courseId]);
 
-  async function fetchLessons() {
+  //
+
+  async function fetchCourseAndLessons() {
     try {
-      const res = await axiosClient.get(`/lessons/course/${courseId}`);
-      setLessons(res.data);
+      setLoading(true);
+      setError("");
+
+      console.log("courseId:", courseId);
+
+      const coursesRes = await axiosClient.get("/courses/my-courses");
+
+      console.log("MY COURSES RESPONSE:", coursesRes.data);
+
+      const lessonsRes = await axiosClient.get(`/lessons/course/${courseId}`);
+
+      console.log("LESSONS RESPONSE:", lessonsRes.data);
+
+      const courses = coursesRes.data;
+
+      const currentCourse = courses.find(
+        (c) => String(c.id) === String(courseId),
+      );
+
+      console.log("CURRENT COURSE:", currentCourse);
+
+      if (!currentCourse) {
+        setError("Course not found.");
+        return;
+      }
+
+      setCourse(currentCourse);
+      setLessons(lessonsRes.data);
     } catch (err) {
-      // TODO: surface error state
+      console.error("FETCH ERROR:", err);
+      console.error("STATUS:", err.response?.status);
+      console.error("DATA:", err.response?.data);
+
+      setError(err.response?.data || "Failed to load course.");
     } finally {
+      console.log("SETTING LOADING FALSE");
       setLoading(false);
+    }
+  }
+
+  async function fetchLesson(lessonId) {
+    try {
+      const res = await axiosClient.get(`/lessons/${lessonId}`);
+
+      console.log("Lesson:", res.data);
+
+      return res.data;
+    } catch (err) {
+      console.error("Failed to fetch lesson:", err);
+    }
+  }
+
+  async function handleDeleteLesson(lessonId) {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this lesson?",
+    );
+
+    if (!confirmed) return;
+
+    try {
+      await axiosClient.delete(`/lessons/${lessonId}`);
+
+      setLessons((prev) => prev.filter((lesson) => lesson.id !== lessonId));
+    } catch (err) {
+      console.error("Failed to delete lesson:", err);
+    }
+  }
+
+  async function handleCreateLesson(lessonData) {
+    try {
+      const res = await axiosClient.post(
+        `/lessons/course/${courseId}`,
+        lessonData,
+      );
+
+      setLessons((prev) => [...prev, res.data]);
+
+      return res.data;
+    } catch (err) {
+      console.error("Failed to create lesson:", err);
+      throw err;
+    }
+  }
+
+  async function handleUpdateLesson(lessonId, lessonData) {
+    try {
+      const res = await axiosClient.put(`/lessons/${lessonId}`, lessonData);
+
+      setLessons((prev) =>
+        prev.map((lesson) => (lesson.id === lessonId ? res.data : lesson)),
+      );
+
+      return res.data;
+    } catch (err) {
+      console.error("Failed to update lesson:", err);
+      throw err;
     }
   }
 
@@ -162,11 +201,42 @@ export default function LessonManagement() {
     );
   }
 
+  function handleAddLesson() {
+    setEditingLesson(null);
+    setLessonModalOpen(true);
+  }
+
+  function handleEditLesson(lesson) {
+    setEditingLesson(lesson);
+    setLessonModalOpen(true);
+  }
+
+  function handleCloseLessonModal() {
+    setLessonModalOpen(false);
+    setEditingLesson(null);
+  }
+
   const totalPages = Math.max(1, Math.ceil(lessons.length / PAGE_SIZE));
   const pageItems = lessons.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const publishedCount = lessons.filter((l) => l.status === "Published").length;
   const draftCount = lessons.filter((l) => l.status === "Draft").length;
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F7F5F2]">
+        <p className="text-secondary">Loading course...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F7F5F2]">
+        <p className="text-quaternary">{error}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F7F5F2] font-body flex flex-col">
@@ -198,11 +268,11 @@ export default function LessonManagement() {
               </div>
               <div>
                 <p className="font-display text-lg text-primary">
-                  {COURSE.title}
+                  {course?.title}
                 </p>
                 <p className="text-xs text-secondary/60 mt-0.5">
-                  {COURSE.category} &nbsp;•&nbsp; {COURSE.lessonCount} Lessons
-                  &nbsp;•&nbsp; {COURSE.studentCount} Students
+                  {course?.category} &nbsp;•&nbsp; {course?.lessonCount} Lessons
+                  &nbsp;•&nbsp; {course?.studentCount} Students
                 </p>
               </div>
             </div>
@@ -243,7 +313,10 @@ export default function LessonManagement() {
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <button className="flex items-center gap-2 text-sm font-medium bg-primary text-white px-4 py-2 rounded-lg hover:bg-secondary transition">
+                      <button
+                        onClick={handleAddLesson}
+                        className="flex items-center gap-2 text-sm font-medium bg-primary text-white px-4 py-2 rounded-lg hover:bg-secondary transition"
+                      >
                         <Plus size={15} /> Add New Lesson
                       </button>
                       <button className="flex items-center gap-2 text-sm font-medium border border-secondary/20 rounded-lg px-3 py-2 text-primary bg-white">
@@ -298,10 +371,16 @@ export default function LessonManagement() {
                         </span>
 
                         <div className="flex items-center gap-2">
-                          <button className="text-secondary/50 hover:text-primary">
+                          <button
+                            onClick={() => handleEditLesson(lesson)}
+                            className="text-secondary/50 hover:text-primary"
+                          >
                             <Pencil size={15} />
                           </button>
-                          <button className="text-secondary/50 hover:text-quaternary">
+                          <button
+                            onClick={() => handleDeleteLesson(lesson.id)}
+                            className="text-secondary/50 hover:text-quaternary"
+                          >
                             <Trash2 size={15} />
                           </button>
                         </div>
@@ -427,7 +506,7 @@ export default function LessonManagement() {
                     icon={PlayCircle}
                     iconBg="bg-tertiary/15"
                     iconColor="text-tertiary"
-                    value={COURSE.lessonCount}
+                    value={course?.lessonCount}
                     label="Total Lessons"
                   />
                   <SummaryStat
@@ -470,6 +549,13 @@ export default function LessonManagement() {
           </div>
         </main>
       </div>
+      <LessonModal
+        open={lessonModalOpen}
+        lesson={editingLesson}
+        onClose={handleCloseLessonModal}
+        onCreate={handleCreateLesson}
+        onUpdate={handleUpdateLesson}
+      />
     </div>
   );
 }

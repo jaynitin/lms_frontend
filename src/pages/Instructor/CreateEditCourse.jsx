@@ -211,7 +211,35 @@ export default function CreateEditCourse() {
                   )}
 
                   {activeTab === "curriculum" && (
-                    <PlaceholderTab text="Curriculum builder — lessons are managed from the Lesson Management page once this course is created." />
+                    <div className="border border-secondary/10 rounded-lg p-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h3 className="text-sm font-semibold text-primary">
+                            Course Lessons
+                          </h3>
+
+                          <p className="text-sm text-secondary/50 mt-1">
+                            Add, edit, and organize the lessons for this course.
+                          </p>
+                        </div>
+
+                        <button
+                          onClick={() =>
+                            navigate(`/instructor/courses/${id}/lessons`)
+                          }
+                          disabled={!id}
+                          className="text-sm font-medium px-4 py-2.5 rounded-lg bg-primary text-white hover:bg-secondary transition disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          Manage Lessons
+                        </button>
+                      </div>
+
+                      {!id && (
+                        <p className="text-xs text-quaternary mt-4">
+                          Save the course first before adding lessons.
+                        </p>
+                      )}
+                    </div>
                   )}
                   {activeTab === "pricing" && (
                     <Field label="Price (₹)">

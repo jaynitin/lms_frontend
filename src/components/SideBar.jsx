@@ -10,7 +10,7 @@ const NAV_ITEMS = [
   { label: 'Dashboard', icon: LayoutDashboard, path: '/instructor/dashboard' },
   { label: 'My Courses', icon: BookOpen, path: '/instructor/courses' },
   { label: 'Create / Edit Course', icon: PlusSquare, path: '/instructor/courses/new' },
-  { label: 'Lesson Management', icon: PlayCircle, path: '/instructor/lessons' },
+  // { label: 'Lesson Management', icon: PlayCircle, path: '/instructor/lessons' },
   { label: 'Students & Results', icon: Users, path: '/instructor/students' },
 ];
 

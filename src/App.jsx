@@ -67,7 +67,7 @@ export default function App() {
           />
 
           <Route
-            path="/instructor/lessons"
+            path="/instructor/courses/:courseId/lessons"
             element={
               <ProtectedRoute allowedRoles={["INSTRUCTOR"]}>
                 <LessonManagement />
