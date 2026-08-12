@@ -10,7 +10,12 @@ import CreateEditCourse from "./pages/Instructor/CreateEditCourse";
 import LessonManagement from "./pages/Instructor/LessonManagement";
 import StudentsResults from "./pages/Instructor/StudentsResults";
 
-import StudentDashboard from "./pages/StudentDashboard";
+import StudentDashboard from "./pages/Student/StudentDashBoard";
+import BrowseCourses from "./pages/Student/BrowseCourses";
+import MyLearning from "./pages/Student/MyLearning";
+import StudentMyCourses from "./pages/Student/StudentMyCourses";
+import Certifications from "./pages/Student/Certifications";
+import CertificateDetail from "./pages/Student/CertificateDetail";
 
 export default function App() {
   return (
@@ -72,6 +77,51 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={["STUDENT"]}>
                 <StudentDashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/student/browse"
+            element={
+              <ProtectedRoute allowedRoles={["STUDENT"]}>
+                <BrowseCourses />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/student/learning"
+            element={
+              <ProtectedRoute allowedRoles={["STUDENT"]}>
+                <MyLearning />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/student/courses"
+            element={
+              <ProtectedRoute allowedRoles={["STUDENT"]}>
+                <StudentMyCourses />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/student/certifications"
+            element={
+              <ProtectedRoute allowedRoles={["STUDENT"]}>
+                <Certifications />
+              </ProtectedRoute>
+            }
+          />
+          
+          <Route
+            path="/student/certifications/:id"
+            element={
+              <ProtectedRoute allowedRoles={["STUDENT"]}>
+                <CertificateDetail />
               </ProtectedRoute>
             }
           />

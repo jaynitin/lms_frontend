@@ -50,14 +50,6 @@ export default function Sidebar({ active }) {
       </div>
 
       <div className="space-y-4">
-        <div className="rounded-xl bg-primary p-4 text-white">
-          <Crown size={20} className="text-quaternary mb-2" />
-          <p className="text-sm font-semibold mb-1">Go Premium</p>
-          <p className="text-xs text-white/70 mb-3">Unlock advanced tools and create even better learning experiences.</p>
-          <button className="w-full bg-quaternary text-white text-xs font-medium py-2 rounded-lg hover:opacity-90 transition">
-            Upgrade Now
-          </button>
-        </div>
 
         <button className="w-full flex items-center gap-2 px-3 py-2 text-sm text-secondary/70 hover:text-primary transition">
           <HelpCircle size={16} />

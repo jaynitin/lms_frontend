@@ -4,10 +4,10 @@ import { useAuth } from "../context/AuthContext";
 import { Bell, ChevronDown, LogOut, User } from "lucide-react";
 
 const NAV_LINKS = [
-  { label: "Home", path: "/" },
+  // { label: "Home", path: "/" },
   { label: "Courses", path: "/instructor/courses" },
-  { label: "For Instructors", path: "/instructor/dashboard" },
-  { label: "For Student", path: "/student/dashboard" },
+  // { label: "For Instructors", path: "/instructor/dashboard" },
+  // { label: "For Student", path: "/student/dashboard" },
   { label: "About Us", path: null }, // no page yet
   { label: "Contact", path: null }, // no page yet
 ];
