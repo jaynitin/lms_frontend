@@ -4,21 +4,13 @@ import axiosClient from "../../api/axiosClient";
 import {
   ArrowLeft,
   BookOpen,
-  ChevronDown,
-  ChevronRight,
   Clock3,
   Edit,
-  Eye,
-  FileText,
+  IndianRupee,
   PlayCircle,
   Plus,
-  Settings,
-  Star,
-  Trash2,
-  Users,
-  IndianRupee,
-  CheckCircle2,
   MoreVertical,
+  Trash2,
 } from "lucide-react";
 import Navbar from "../../components/Navbar";
 
@@ -27,8 +19,9 @@ export default function InstructorCourseView() {
   const navigate = useNavigate();
 
   const [course, setCourse] = useState(null);
+  const [lessons, setLessons] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [expandedSections, setExpandedSections] = useState({});
+  const [error, setError] = useState("");
 
   useEffect(() => {
     fetchCourse();
@@ -37,39 +30,51 @@ export default function InstructorCourseView() {
   async function fetchCourse() {
     try {
       setLoading(true);
+      setError("");
 
-      /*
-       * Change this endpoint to match your Spring Boot controller.
-       *
-       * Example:
-       * GET /api/instructor/courses/{courseId}
-       */
-      const response = await axiosClient.get(`/courses/my/${courseId}`);
-      setCourse(response.data);
+      const [courseResponse, lessonsResponse] = await Promise.all([
+        axiosClient.get(`/courses/my/${courseId}`),
+        axiosClient.get(`/lessons/course/${courseId}`),
+      ]);
 
-
-      // Open first section by default
-      if (response.data?.sections?.length > 0) {
-        setExpandedSections({
-          [response.data.sections[0].id]: true,
-        });
-      }
+      setCourse(courseResponse.data);
+      setLessons(lessonsResponse.data);
     } catch (error) {
       console.error("Failed to load course:", error);
+      setError("Failed to load course.");
     } finally {
       setLoading(false);
     }
   }
 
-  function toggleSection(sectionId) {
-    setExpandedSections((prev) => ({
-      ...prev,
-      [sectionId]: !prev[sectionId],
-    }));
-  }
-
   function handleEdit() {
     navigate(`/instructor/courses/${courseId}/edit`);
+  }
+
+  async function handleDelete() {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${course.title}"?\n\nThis action cannot be undone.`,
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setLoading(true);
+
+      await axiosClient.delete(`/courses/delete/${courseId}`);
+
+      // Course deleted successfully
+      navigate("/instructor/courses");
+    } catch (error) {
+      console.error("Failed to delete course:", error);
+
+      setLoading(false);
+
+      const message =
+        error.response?.data || "Failed to delete course. Please try again.";
+
+      setError(message);
+    }
   }
 
   if (loading) {
@@ -97,12 +102,7 @@ export default function InstructorCourseView() {
     );
   }
 
-  const sections = course.sections ?? [];
-
-  const totalLessons = sections.reduce(
-    (total, section) => total + (section.lessons?.length ?? 0),
-    0,
-  );
+  const totalLessons = lessons.length;
 
   return (
     <div className="min-h-screen bg-secondary/5">
@@ -124,18 +124,8 @@ export default function InstructorCourseView() {
             {/* Course information */}
             <div className="p-8 lg:p-10 text-white">
               <div className="flex items-center gap-3 mb-5">
-                <span
-                  className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                    course.published
-                      ? "bg-green-500/20 text-green-300"
-                      : "bg-orange-500/20 text-orange-300"
-                  }`}
-                >
-                  {course.published ? "Published" : "Draft"}
-                </span>
-
                 {course.category && (
-                  <span className="text-white/60 text-sm">
+                  <span className="px-3 py-1 rounded-full bg-white/10 text-white/80 text-xs font-semibold">
                     {course.category}
                   </span>
                 )}
@@ -151,44 +141,23 @@ export default function InstructorCourseView() {
 
               <div className="flex flex-wrap gap-6 text-sm text-white/75">
                 <div className="flex items-center gap-2">
-                  <BookOpen size={17} />
-                  {sections.length} Sections
-                </div>
-
-                <div className="flex items-center gap-2">
                   <PlayCircle size={17} />
                   {totalLessons} Lessons
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <Users size={17} />
-                  {course.enrolledStudents ?? 0} Students
+                  <Clock3 size={17} />
+                  {course.duration ?? 0} Hours
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <Clock3 size={17} />
-                  {course.duration ?? "0h"} Total
+                  <IndianRupee size={17} />₹{course.price ?? 0}
                 </div>
               </div>
             </div>
 
-            {/* Thumbnail */}
-            <div className="bg-black/20 min-h-[240px] lg:min-h-full">
-              {course.thumbnail ? (
-                <img
-                  src={course.thumbnail}
-                  alt={course.title}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="w-full h-full min-h-[240px] flex items-center justify-center">
-                  <BookOpen
-                    size={70}
-                    strokeWidth={1}
-                    className="text-white/30"
-                  />
-                </div>
-              )}
+            <div className="bg-black/20 min-h-[240px] lg:min-h-full flex items-center justify-center">
+              <BookOpen size={80} strokeWidth={1} className="text-white/30" />
             </div>
           </div>
         </section>
@@ -223,29 +192,23 @@ export default function InstructorCourseView() {
         </div>
 
         {/* Stats */}
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-7">
+        <section className="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-7">
           <StatCard
-            icon={<Users size={19} />}
-            label="Students"
-            value={course.enrolledStudents ?? 0}
-          />
-
-          <StatCard
-            icon={<IndianRupee size={19} />}
-            label="Revenue"
-            value={`₹${course.revenue ?? 0}`}
-          />
-
-          <StatCard
-            icon={<Star size={19} />}
-            label="Rating"
-            value={course.rating ?? "—"}
+            icon={<PlayCircle size={19} />}
+            label="Lessons"
+            value={lessons.length}
           />
 
           <StatCard
             icon={<Clock3 size={19} />}
-            label="Learning Hours"
-            value={course.duration ?? "0h"}
+            label="Duration"
+            value={`${course.duration ?? 0} Hours`}
+          />
+
+          <StatCard
+            icon={<IndianRupee size={19} />}
+            label="Course Price"
+            value={`₹${course.price ?? 0}`}
           />
         </section>
 
@@ -260,115 +223,86 @@ export default function InstructorCourseView() {
                 </h2>
 
                 <p className="text-sm text-primary/50 mt-1">
-                  {sections.length} sections · {totalLessons} lessons
+                  {totalLessons} lessons
                 </p>
               </div>
 
               <button
-                onClick={handleEdit}
+                onClick={() => navigate(`/instructor/courses/${course.id}/lessons`)}
                 className="hidden sm:flex items-center gap-2 px-4 py-2.5 rounded-lg border border-primary/15 text-primary text-sm font-medium hover:bg-primary/5 transition"
               >
                 <Plus size={16} />
-                Add Content
+                Manage Lessons
               </button>
             </div>
 
-            <div className="space-y-3">
-              {sections.map((section, index) => {
-                const isOpen = expandedSections[section.id];
+            <div className="bg-white border border-secondary/10 rounded-xl overflow-hidden shadow-sm">
+              {lessons.length === 0 ? (
+                <div className="p-8 text-center">
+                  <BookOpen
+                    size={35}
+                    className="mx-auto text-secondary/30 mb-3"
+                  />
 
-                return (
-                  <div
-                    key={section.id}
-                    className="bg-white border border-secondary/10 rounded-xl overflow-hidden shadow-sm"
+                  <p className="text-sm text-primary/50">
+                    No lessons have been added to this course yet.
+                  </p>
+
+                  <button
+                    onClick={() => navigate(`/instructor/lessons/${courseId}`)}
+                    className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium"
                   >
-                    {/* Section header */}
-                    <button
-                      onClick={() => toggleSection(section.id)}
-                      className="w-full px-5 py-4 flex items-center justify-between hover:bg-primary/[0.02] transition"
-                    >
-                      <div className="flex items-center gap-4 text-left">
-                        <div className="w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center text-primary font-semibold text-sm">
-                          {index + 1}
-                        </div>
-
-                        <div>
-                          <h3 className="font-semibold text-primary">
-                            {section.title}
-                          </h3>
-
-                          <p className="text-xs text-primary/50 mt-1">
-                            {section.lessons?.length ?? 0} lessons
-                          </p>
-                        </div>
+                    <Plus size={15} />
+                    Add First Lesson
+                  </button>
+                </div>
+              ) : (
+                lessons.map((lesson, index) => (
+                  <div
+                    key={lesson.id}
+                    className="px-5 py-4 flex items-center justify-between border-b last:border-b-0 border-secondary/10 hover:bg-secondary/[0.02] transition"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center text-primary font-semibold text-sm">
+                        {index + 1}
                       </div>
 
-                      {isOpen ? (
-                        <ChevronDown size={19} className="text-primary/50" />
-                      ) : (
-                        <ChevronRight size={19} className="text-primary/50" />
+                      <div>
+                        <p className="text-sm font-medium text-primary">
+                          {lesson.title}
+                        </p>
+
+                        <p className="text-xs text-primary/40 mt-1">
+                          Lesson {index + 1}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      {lesson.videoUrl && (
+                        <PlayCircle size={17} className="text-primary/40" />
                       )}
-                    </button>
 
-                    {/* Lessons */}
-                    {isOpen && (
-                      <div className="border-t border-secondary/10">
-                        {(section.lessons ?? []).map((lesson, lessonIndex) => (
-                          <div
-                            key={lesson.id}
-                            className="px-5 py-4 flex items-center justify-between border-b last:border-b-0 border-secondary/10 hover:bg-secondary/[0.02] transition"
-                          >
-                            <div className="flex items-center gap-4">
-                              <div className="w-8 h-8 rounded-lg bg-secondary/10 flex items-center justify-center">
-                                {lesson.type === "video" ? (
-                                  <PlayCircle
-                                    size={17}
-                                    className="text-primary/60"
-                                  />
-                                ) : (
-                                  <FileText
-                                    size={17}
-                                    className="text-primary/60"
-                                  />
-                                )}
-                              </div>
-
-                              <div>
-                                <p className="text-sm font-medium text-primary">
-                                  {index + 1}.{lessonIndex + 1} {lesson.title}
-                                </p>
-
-                                <p className="text-xs text-primary/40 mt-1 capitalize">
-                                  {lesson.type ?? "Lesson"}
-                                </p>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-4">
-                              <span className="text-xs text-primary/50">
-                                {lesson.duration ?? "—"}
-                              </span>
-
-                              <button className="text-primary/40 hover:text-primary">
-                                <MoreVertical size={17} />
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                      <button
+                        onClick={() =>
+                          navigate(`/instructor/lessons/${courseId}`)
+                        }
+                        className="text-primary/40 hover:text-primary"
+                      >
+                        <MoreVertical size={17} />
+                      </button>
+                    </div>
                   </div>
-                );
-              })}
+                ))
+              )}
             </div>
           </section>
 
           {/* Right sidebar */}
           <aside className="space-y-5">
-            {/* Course settings */}
             <div className="bg-white border border-secondary/10 rounded-xl p-5 shadow-sm">
               <h3 className="font-semibold text-primary mb-4">
-                Course Settings
+                Course Management
               </h3>
 
               <div className="space-y-2">
@@ -379,63 +313,51 @@ export default function InstructorCourseView() {
                 />
 
                 <SettingButton
-                  icon={<Settings size={17} />}
-                  label="Course Settings"
-                  onClick={() =>
-                    navigate(`/instructor/courses/${courseId}/settings`)
-                  }
-                />
-
-                <SettingButton
-                  icon={<Eye size={17} />}
-                  label="Preview as Student"
-                  onClick={() => navigate(`/courses/${courseId}`)}
+                  icon={<PlayCircle size={17} />}
+                  label="Manage Lessons"
+                  onClick={() => navigate(`/instructor/courses/${course.id}/lessons`)}
                 />
               </div>
             </div>
 
-            {/* Course status */}
             <div className="bg-white border border-secondary/10 rounded-xl p-5 shadow-sm">
-              <h3 className="font-semibold text-primary mb-4">Publishing</h3>
+              <h3 className="font-semibold text-primary mb-4">
+                Course Information
+              </h3>
 
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-full bg-green-500/10 flex items-center justify-center shrink-0">
-                  <CheckCircle2 size={18} className="text-green-600" />
+              <div className="space-y-4 text-sm">
+                <div>
+                  <p className="text-xs text-primary/40 mb-1">Category</p>
+                  <p className="text-primary font-medium">{course.category}</p>
                 </div>
 
                 <div>
-                  <p className="text-sm font-medium text-primary">
-                    {course.published
-                      ? "Course is published"
-                      : "Course is a draft"}
-                  </p>
+                  <p className="text-xs text-primary/40 mb-1">Price</p>
+                  <p className="text-primary font-medium">₹{course.price}</p>
+                </div>
 
-                  <p className="text-xs text-primary/50 mt-1 leading-5">
-                    {course.published
-                      ? "Students can currently access this course."
-                      : "Publish this course when your content is ready."}
+                <div>
+                  <p className="text-xs text-primary/40 mb-1">Duration</p>
+                  <p className="text-primary font-medium">
+                    {course.duration} Hours
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs text-primary/40 mb-1">Created</p>
+                  <p className="text-primary font-medium">
+                    {new Date(course.createdAt).toLocaleDateString()}
                   </p>
                 </div>
               </div>
-
-              <button className="w-full mt-5 py-2.5 rounded-lg border border-primary/15 text-primary text-sm font-medium hover:bg-primary/5 transition">
-                {course.published ? "Unpublish Course" : "Publish Course"}
-              </button>
             </div>
-
-            {/* Danger zone */}
-            <div className="bg-white border border-red-100 rounded-xl p-5">
-              <h3 className="font-semibold text-red-600 mb-2">Danger Zone</h3>
-
-              <p className="text-xs text-primary/50 leading-5 mb-4">
-                Deleting this course is permanent and cannot be undone.
-              </p>
-
-              <button className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg border border-red-200 text-red-600 text-sm font-medium hover:bg-red-50 transition">
-                <Trash2 size={16} />
-                Delete Course
-              </button>
-            </div>
+            <button
+              onClick={handleDelete}
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg border border-red-200 text-red-600 text-sm font-medium hover:bg-red-50 transition"
+            >
+              <Trash2 size={16} />
+              Delete Course
+            </button>
           </aside>
         </div>
       </main>

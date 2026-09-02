@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Navbar from "../../components/Navbar";
 import StudentSidebar from "../../components/StudentSidebar";
 import axiosClient from "../../api/axiosClient";
+import EnrollModal from "../../components/EnrollModal";
 import {
   Search,
   ChevronDown,
@@ -28,6 +29,8 @@ export default function BrowseCourses() {
   const [view, setView] = useState("grid"); // 'grid' | 'list'
   const [page, setPage] = useState(1);
   const [wishlist, setWishlist] = useState(new Set());
+  const [enrollTarget, setEnrollTarget] = useState(null); // course being confirmed
+  const [enrolling, setEnrolling] = useState(false);
 
   useEffect(() => {
     fetchCourses();
@@ -45,6 +48,47 @@ export default function BrowseCourses() {
       setLoading(false);
     }
   }
+
+  function openEnrollModal(course) {
+    setEnrollTarget(course);
+  }
+
+  function closeEnrollModal() {
+    setEnrollTarget(null);
+  }
+
+  async function confirmEnroll() {
+    if (!enrollTarget) return;
+    setEnrolling(true);
+    try {
+      // Simulated payment step — swap this block for real Razorpay
+      // checkout + signature verification when going to production.
+      await new Promise((resolve) => setTimeout(resolve, 900));
+
+      await axiosClient.post(`/purchase/buy/${enrollTarget.id}`);
+      setEnrollTarget(null);
+      alert("Payment successful — enrolled!");
+    } catch (err) {
+      const data = err.response?.data;
+      const message =
+        typeof data === "string" ? data : data?.message || "Failed to enroll.";
+      alert(message);
+    } finally {
+      setEnrolling(false);
+    }
+  }
+
+  // async function handleEnroll(courseId) {
+  //   try {
+  //     await axiosClient.post(`/purchase/buy/${courseId}`);
+  //     alert("Enrolled successfully!");
+  //   } catch (err) {
+  //     const data = err.response?.data;
+  //     const message =
+  //       typeof data === "string" ? data : data?.message || "Failed to enroll.";
+  //     alert(message);
+  //   }
+  // }
 
   function toggleWishlist(id) {
     setWishlist((prev) => {
@@ -161,6 +205,7 @@ export default function BrowseCourses() {
                   course={course}
                   wishlisted={wishlist.has(course.id)}
                   onToggleWishlist={() => toggleWishlist(course.id)}
+                  onEnroll={() => openEnrollModal(course)}
                 />
               ))}
             </div>
@@ -214,11 +259,18 @@ export default function BrowseCourses() {
           )}
         </main>
       </div>
+      <EnrollModal
+        open={!!enrollTarget}
+        course={enrollTarget}
+        submitting={enrolling}
+        onClose={closeEnrollModal}
+        onConfirm={confirmEnroll}
+      />
     </div>
   );
 }
 
-function CourseCard({ course, wishlisted, onToggleWishlist }) {
+function CourseCard({ course, wishlisted, onToggleWishlist, onEnroll }) {
   return (
     <div className="bg-white rounded-xl border border-secondary/10 overflow-hidden">
       <div className="relative aspect-video bg-primary flex items-center justify-center">
@@ -270,6 +322,12 @@ function CourseCard({ course, wishlisted, onToggleWishlist }) {
             {course.price != null ? `₹${course.price}` : "—"}
           </span>
         </div>
+        <button
+          onClick={onEnroll}
+          className="w-full bg-primary text-white text-xs font-medium py-2 rounded-lg hover:bg-secondary transition"
+        >
+          Enroll Now
+        </button>
       </div>
     </div>
   );

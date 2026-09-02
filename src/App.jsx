@@ -10,6 +10,7 @@ import CreateEditCourse from "./pages/Instructor/CreateEditCourse";
 import LessonManagement from "./pages/Instructor/LessonManagement";
 import StudentsResults from "./pages/Instructor/StudentsResults";
 import InstructorCourseView from "./pages/instructor/InstructorCourseView";
+import StudentsResultsPicker from "./pages/Instructor/StudentsResultsPicker";
 
 import StudentDashboard from "./pages/Student/StudentDashBoard";
 import BrowseCourses from "./pages/Student/BrowseCourses";
@@ -17,6 +18,8 @@ import MyLearning from "./pages/Student/MyLearning";
 import StudentMyCourses from "./pages/Student/StudentMyCourses";
 import Certifications from "./pages/Student/Certifications";
 import CertificateDetail from "./pages/Student/CertificateDetail";
+
+import QuizGenerator from "./pages/Student/QuizGenerator";
 
 import About from "./pages/AboutPage";
 import Contact from "./pages/ContactPage";
@@ -76,7 +79,7 @@ export default function App() {
           />
 
           <Route
-            path="/instructor/students"
+            path="/instructor/students/:courseId"
             element={
               <ProtectedRoute allowedRoles={["INSTRUCTOR"]}>
                 <StudentsResults />
@@ -87,6 +90,23 @@ export default function App() {
           <Route
             path="/instructor/courses/:courseId"
             element={<InstructorCourseView />}
+          />
+
+          <Route
+            path="/instructor/students"
+            element={
+              <ProtectedRoute allowedRoles={["INSTRUCTOR"]}>
+                <StudentsResultsPicker />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/instructor/students/:courseId"
+            element={
+              <ProtectedRoute allowedRoles={["INSTRUCTOR"]}>
+                <StudentsResults />
+              </ProtectedRoute>
+            }
           />
 
           {/*Student Routes*/}
@@ -110,6 +130,14 @@ export default function App() {
 
           <Route
             path="/student/learning"
+            element={
+              <ProtectedRoute allowedRoles={["STUDENT"]}>
+                <MyLearning />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/student/learning/:courseId"
             element={
               <ProtectedRoute allowedRoles={["STUDENT"]}>
                 <MyLearning />
@@ -140,6 +168,15 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={["STUDENT"]}>
                 <CertificateDetail />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/student/quiz"
+            element={
+              <ProtectedRoute allowedRoles={["STUDENT"]}>
+                <QuizGenerator />
               </ProtectedRoute>
             }
           />

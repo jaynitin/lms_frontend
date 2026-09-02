@@ -253,7 +253,36 @@ export default function CreateEditCourse() {
                     </Field>
                   )}
                   {activeTab === "publish" && (
-                    <PlaceholderTab text="Final review before publishing goes here." />
+                    <div className="space-y-5">
+                      <div className="border border-secondary/20 rounded-lg p-5 space-y-3 text-sm">
+                        <PreviewRow label="Title" value={title || "—"} />
+                        <PreviewRow label="Category" value={category} />
+                        <PreviewRow
+                          label="Duration"
+                          value={duration ? `${duration} Hours` : "—"}
+                        />
+                        <PreviewRow
+                          label="Price"
+                          value={price ? `₹${price}` : "—"}
+                        />
+                        <PreviewRow
+                          label="Description"
+                          value={description || "—"}
+                        />
+                      </div>
+
+                      <button
+                        onClick={handleSubmit}
+                        disabled={submitting}
+                        className="w-full text-sm font-medium px-4 py-3 rounded-lg bg-primary text-white hover:bg-secondary transition disabled:opacity-60"
+                      >
+                        {submitting
+                          ? "Saving…"
+                          : id
+                            ? "Save Changes"
+                            : "Create Course"}
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>

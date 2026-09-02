@@ -38,8 +38,22 @@ export default function MyCourses() {
     setLoading(true);
     setError("");
     try {
-      const res = await axiosClient.get("/courses/my-courses");
-      setCourses(res.data);
+      const [coursesRes, countsRes] = await Promise.all([
+        axiosClient.get("/courses/my-courses"),
+        axiosClient.get("/purchase/instructor/my-courses/students"),
+      ]);
+
+      const counts = countsRes.data;
+
+      const merged = coursesRes.data.map((course) => {
+        const match = counts.find((c) => c.courseId === course.id);
+        return {
+          ...course,
+          enrolledCount: match?.studentCount ?? 0,
+        };
+      });
+
+      setCourses(merged);
     } catch (err) {
       setError("Failed to load courses");
     } finally {
@@ -237,6 +251,16 @@ export default function MyCourses() {
                     >
                       Lessons
                     </button>
+
+                    <button
+                      onClick={() =>
+                        navigate(`/instructor/students/${course.id}`)
+                      }
+                      className="text-xs border border-secondary/20 rounded-lg px-3 py-1.5 text-primary hover:bg-secondary/5 transition"
+                    >
+                      Students
+                    </button>
+
                     <button className="text-secondary/50 hover:text-primary">
                       <MoreHorizontal size={16} />
                     </button>

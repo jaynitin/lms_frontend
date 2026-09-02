@@ -34,36 +34,83 @@ export default function StudentMyCourses() {
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState("All Courses");
 
   useEffect(() => {
-    fetchPurchases();
+    fetchPurchasedCourses();
   }, []);
 
-  async function fetchPurchases() {
+  async function fetchPurchasedCourses() {
     try {
-      const res = await axiosClient.get("/purchase/my-purchases");
-      setCourses(res.data);
+      const [purchasesRes, coursesRes] = await Promise.all([
+        axiosClient.get("/purchase/my-purchases"),
+        axiosClient.get("/courses/student/all"),
+      ]);
+
+      const allCourses = coursesRes.data;
+
+      const merged = await Promise.all(
+        purchasesRes.data.map(async (purchase) => {
+          const course = allCourses.find((c) => c.id === purchase.courseId);
+
+          let progress = 0;
+          let completedLessons = 0;
+          let totalLessons = 0;
+          try {
+            const progressRes = await axiosClient.get(
+              `/progress/course/${purchase.courseId}`,
+            );
+            progress = progressRes.data.progress ?? 0;
+            completedLessons = progressRes.data.completedLessons ?? 0;
+            totalLessons = progressRes.data.totalLessons ?? 0;
+          } catch (err) {
+            // no progress yet for this course — defaults above stand
+          }
+
+          const status =
+            progress >= 100
+              ? "Completed"
+              : progress > 0
+                ? "In Progress"
+                : "Not Started";
+
+          return {
+            purchaseId: purchase.id,
+            courseId: purchase.courseId,
+            title: course?.title ?? "Unknown Course",
+            category: course?.category ?? "General",
+            instructor: course?.instructor?.name ?? "Instructor",
+            purchaseDate: purchase.purchaseDate,
+            progress,
+            completedLessons,
+            totalLessons,
+            status,
+          };
+        }),
+      );
+
+      setCourses(merged);
     } catch (err) {
-      // TODO: surface error state
+      setError("Couldn't load your courses.");
     } finally {
       setLoading(false);
     }
   }
 
   const filtered = courses.filter((c) => {
-    const matchesSearch = c.title.toLowerCase().includes(search.toLowerCase());
+    const matchesSearch = (c.title ?? "")
+      .toLowerCase()
+      .includes(search.toLowerCase());
     const matchesTab = activeTab === "All Courses" || c.status === activeTab;
     return matchesSearch && matchesTab;
   });
 
   const counts = {
     "All Courses": courses.length,
-    "In Progress": courses.filter((c) => c.status === "In Progress")
-      .length,
+    "In Progress": courses.filter((c) => c.status === "In Progress").length,
     Completed: courses.filter((c) => c.status === "Completed").length,
-    "Not Started": courses.filter((c) => c.status === "Not Started")
-      .length,
+    "Not Started": courses.filter((c) => c.status === "Not Started").length,
   };
 
   return (
@@ -79,6 +126,12 @@ export default function StudentMyCourses() {
           <p className="text-secondary/60 text-sm mb-6">
             All the courses you're enrolled in, in one place.
           </p>
+
+          {error && (
+            <div className="mb-6 rounded-lg bg-quaternary/10 border border-quaternary/30 text-quaternary text-sm px-4 py-2.5">
+              {error}
+            </div>
+          )}
 
           {/* Stat cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
@@ -192,17 +245,18 @@ export default function StudentMyCourses() {
                       </span>
                     </div>
                     <p className="text-xs text-secondary/50 mb-3">
-                      {course.lessonsCompleted}/{course.totalLessons} lessons
+                      {course.completedLessons}/{course.totalLessons} lessons
                     </p>
 
                     <div className="flex items-center justify-between text-xs text-secondary/50 mb-3">
                       <span className="flex items-center gap-1">
-                        <Clock size={12} /> Last accessed {course.lastAccessed}
+                        <Clock size={12} /> Purchased{" "}
+                        {new Date(course.purchaseDate).toLocaleDateString()}
                       </span>
                     </div>
 
                     <button
-                      onClick={() => navigate("/student/learning")}
+                      onClick={() => navigate(`/student/learning/${course.courseId}`)}
                       className="w-full bg-primary text-white text-sm font-medium py-2 rounded-lg hover:bg-secondary transition"
                     >
                       {course.status === "Completed"

@@ -60,8 +60,22 @@ export default function InstructorDashboard() {
     setLoading(true);
     setError("");
     try {
-      const res = await axiosClient.get("/courses/my-courses");
-      setCourses(res.data);
+      const [coursesRes, countsRes] = await Promise.all([
+        axiosClient.get("/courses/my-courses"),
+        axiosClient.get("/purchase/instructor/my-courses/students"),
+      ]);
+
+      const counts = countsRes.data;
+
+      const merged = coursesRes.data.map((course) => {
+        const match = counts.find((c) => c.courseId === course.id);
+        return {
+          ...course,
+          enrolledCount: match?.studentCount ?? 0,
+        };
+      });
+
+      setCourses(merged);
     } catch (err) {
       setError("Failed to load courses");
     } finally {
@@ -144,7 +158,7 @@ export default function InstructorDashboard() {
           </div>
 
           {/* Chart + top course */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+          {/* <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
             <div className="lg:col-span-2 bg-white rounded-xl border border-secondary/10 p-5">
               <h2 className="font-display text-lg text-primary mb-4">
                 Course Performance
@@ -214,7 +228,7 @@ export default function InstructorDashboard() {
                 <p className="text-sm text-secondary/50">No course data yet.</p>
               )}
             </div>
-          </div>
+          </div> */}
 
           {/* My Courses + Recent Activity */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

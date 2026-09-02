@@ -23,39 +23,9 @@ import {
 // /students/:id/stats), replace with a useEffect + axiosClient fetch,
 // same pattern as MyCourses.jsx on the instructor side.
 const STATS = {
-  enrolledCourses: 6,
-  inProgress: 2,
   learningHours: 24.5,
-  certificatesEarned: 3,
   streak: 7,
 };
-
-const CONTINUE_LEARNING = {
-  title: "Node.js Fundamentals",
-  lesson: "Lesson 12: Express.js Routing",
-  progress: 65,
-};
-
-const MY_COURSES = [
-  {
-    id: 1,
-    title: "React.js for Beginners",
-    instructor: "John Doe",
-    progress: 80,
-  },
-  {
-    id: 2,
-    title: "Node.js Fundamentals",
-    instructor: "Sarah Smith",
-    progress: 65,
-  },
-  {
-    id: 3,
-    title: "UI/UX Design Basics",
-    instructor: "Alex Johnson",
-    progress: 30,
-  },
-];
 
 const UPCOMING = [
   {
@@ -105,21 +75,54 @@ export default function StudentDashboard() {
 
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    // Only real API call on this page right now — everything else is mock.
-    // Left in place mainly to confirm the endpoint still works from here;
-    // not currently used to render anything below, since /courses/all has
-    // no way to tell us which courses this student is enrolled in.
-    fetchCourses();
+    fetchPurchasedCourses();
   }, []);
 
-  async function fetchPurchases() {
+  async function fetchPurchasedCourses() {
     try {
-      const res = await axiosClient.get("/purchase/my-purchases");
-      setCourses(res.data);
+      const [purchasesRes, coursesRes] = await Promise.all([
+        axiosClient.get("/purchase/my-purchases"),
+        axiosClient.get("/courses/student/all"),
+      ]);
+
+      const allCourses = coursesRes.data;
+
+      const merged = await Promise.all(
+        purchasesRes.data.map(async (purchase) => {
+          const course = allCourses.find((c) => c.id === purchase.courseId);
+
+          let progress = 0;
+          let completedLessons = 0;
+          let totalLessons = 0;
+          try {
+            const progressRes = await axiosClient.get(
+              `/progress/course/${purchase.courseId}`,
+            );
+            progress = progressRes.data.progress ?? 0;
+            completedLessons = progressRes.data.completedLessons ?? 0;
+            totalLessons = progressRes.data.totalLessons ?? 0;
+          } catch (err) {
+            // no progress yet for this course — defaults above stand
+          }
+
+          return {
+            id: purchase.id,
+            courseId: purchase.courseId,
+            title: course?.title ?? "Unknown Course",
+            instructor: course?.instructor?.name ?? "Instructor",
+            progress,
+            completedLessons,
+            totalLessons,
+          };
+        }),
+      );
+
+      setCourses(merged);
     } catch (err) {
-      // silently ignore for now
+      setError("Couldn't load your enrolled courses.");
     } finally {
       setLoading(false);
     }
@@ -140,6 +143,12 @@ export default function StudentDashboard() {
             Keep learning and achieve your goals.
           </p>
 
+          {error && (
+            <div className="mb-6 rounded-lg bg-quaternary/10 border border-quaternary/30 text-quaternary text-sm px-4 py-2.5">
+              {error}
+            </div>
+          )}
+
           {/* Stat cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <StatCard
@@ -147,11 +156,11 @@ export default function StudentDashboard() {
               iconBg="bg-tertiary/15"
               iconColor="text-tertiary"
               label="Enrolled Courses"
-              value={STATS.enrolledCourses}
-              sub={`${STATS.inProgress} in progress`}
+              value={loading ? "—" : courses.length}
+              sub={`${courses.filter((c) => c.progress > 0 && c.progress < 100).length} in progress`}
               subColor="text-tertiary"
             />
-            <StatCard
+            {/* <StatCard
               icon={Clock}
               iconBg="bg-quaternary/15"
               iconColor="text-quaternary"
@@ -159,17 +168,19 @@ export default function StudentDashboard() {
               value={STATS.learningHours}
               sub="This month"
               subColor="text-quaternary"
-            />
+            /> */}
             <StatCard
               icon={Trophy}
               iconBg="bg-secondary/15"
               iconColor="text-secondary"
               label="Certificates Earned"
-              value={STATS.certificatesEarned}
+              value={
+                loading ? "—" : courses.filter((c) => c.progress >= 100).length
+              }
               sub="Keep learning!"
               subColor="text-secondary"
             />
-            <StatCard
+            {/* <StatCard
               icon={Flame}
               iconBg="bg-quaternary/15"
               iconColor="text-quaternary"
@@ -177,7 +188,7 @@ export default function StudentDashboard() {
               value={STATS.streak}
               sub="Days in a row 🔥"
               subColor="text-quaternary"
-            />
+            /> */}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 mb-6">
@@ -189,34 +200,54 @@ export default function StudentDashboard() {
                   <h2 className="font-display text-lg text-primary">
                     Continue Learning
                   </h2>
-                  <button className="text-sm text-tertiary font-medium hover:underline">
+                  <button
+                    className="text-sm text-tertiary font-medium hover:underline"
+                    onClick={() =>
+                      navigate(`/student/learning/${course.courseId}`)
+                    }
+                  >
                     View All
                   </button>
                 </div>
-                <div className="flex items-center gap-4">
-                  <div className="w-32 aspect-video rounded-lg bg-primary flex items-center justify-center shrink-0">
-                    <BookOpen size={24} className="text-tertiary" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-medium text-primary text-sm mb-1">
-                      {CONTINUE_LEARNING.title}
-                    </p>
-                    <p className="text-xs text-secondary/60 mb-3">
-                      {CONTINUE_LEARNING.lesson}
-                    </p>
-                    <div className="flex items-center gap-3">
-                      <div className="flex-1 h-1.5 rounded-full bg-secondary/10">
-                        <div
-                          className="h-1.5 rounded-full bg-tertiary"
-                          style={{ width: `${CONTINUE_LEARNING.progress}%` }}
-                        />
+                {(() => {
+                  const inProgress =
+                    courses.find((c) => c.progress > 0 && c.progress < 100) ??
+                    courses[0];
+                  if (!inProgress) {
+                    return (
+                      <p className="text-sm text-secondary/50">
+                        No courses in progress yet.
+                      </p>
+                    );
+                  }
+                  return (
+                    <div className="flex items-center gap-4">
+                      <div className="w-32 aspect-video rounded-lg bg-primary flex items-center justify-center shrink-0">
+                        <BookOpen size={24} className="text-tertiary" />
                       </div>
-                      <span className="text-xs font-medium text-primary">
-                        {CONTINUE_LEARNING.progress}%
-                      </span>
+                      <div className="flex-1">
+                        <p className="font-medium text-primary text-sm mb-1">
+                          {inProgress.title}
+                        </p>
+                        <p className="text-xs text-secondary/60 mb-3">
+                          {inProgress.completedLessons}/
+                          {inProgress.totalLessons} lessons completed
+                        </p>
+                        <div className="flex items-center gap-3">
+                          <div className="flex-1 h-1.5 rounded-full bg-secondary/10">
+                            <div
+                              className="h-1.5 rounded-full bg-tertiary"
+                              style={{ width: `${inProgress.progress}%` }}
+                            />
+                          </div>
+                          <span className="text-xs font-medium text-primary">
+                            {inProgress.progress}%
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
+                  );
+                })()}
               </div>
 
               {/* My Courses */}
@@ -233,7 +264,7 @@ export default function StudentDashboard() {
                   </button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  {MY_COURSES.map((course) => (
+                  {courses.slice(0, 3).map((course) => (
                     <div
                       key={course.id}
                       className="border border-secondary/10 rounded-lg overflow-hidden"
@@ -271,7 +302,7 @@ export default function StudentDashboard() {
               </div>
 
               {/* Recommended for You */}
-              <div className="bg-white rounded-xl border border-secondary/10 p-5">
+              {/* <div className="bg-white rounded-xl border border-secondary/10 p-5">
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="font-display text-lg text-primary">
                     Recommended for You
@@ -310,13 +341,14 @@ export default function StudentDashboard() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </div> */}
+
             </div>
 
             {/* Right column */}
             <div className="space-y-6">
               {/* Upcoming Activities */}
-              <div className="bg-white rounded-xl border border-secondary/10 p-5">
+              {/* <div className="bg-white rounded-xl border border-secondary/10 p-5">
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="font-display text-base text-primary">
                     Upcoming Activities
@@ -341,10 +373,10 @@ export default function StudentDashboard() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </div> */}
 
               {/* Mobile app promo */}
-              <div className="bg-tertiary/10 border border-tertiary/20 rounded-xl p-5">
+              {/* <div className="bg-tertiary/10 border border-tertiary/20 rounded-xl p-5">
                 <Smartphone size={22} className="text-tertiary mb-3" />
                 <p className="font-display text-base text-primary mb-1">
                   Learn Anywhere, Anytime
@@ -355,7 +387,7 @@ export default function StudentDashboard() {
                 <button className="bg-primary text-white text-xs font-medium px-4 py-2 rounded-lg hover:bg-secondary transition">
                   Get Mobile App
                 </button>
-              </div>
+              </div> */}
             </div>
           </div>
         </main>
